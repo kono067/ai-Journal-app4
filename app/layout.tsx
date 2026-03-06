@@ -5,7 +5,7 @@ import { Inter } from "next/font/google";
 import "./globals.css";
 import { Toaster } from "@/components/ui/sonner";
 import Link from "next/link";
-import { LogOut, User, Settings, Book } from "lucide-react";
+import { LogOut, User, Settings, Book, FileText } from "lucide-react";
 
 import { db } from "@/lib/db";
 
@@ -51,6 +51,10 @@ export default async function RootLayout({
                 <Link href="/diary" className="flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors">
                   <Book className="h-4 w-4" />
                   <span>日記</span>
+                </Link>
+                <Link href="/memo" className="flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors">
+                  <FileText className="h-4 w-4" />
+                  <span>メモ</span>
                 </Link>
                 <Link href="/settings" className="flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors">
                   <Settings className="h-4 w-4" />

@@ -38,8 +38,19 @@ export default function DiaryPage() {
                 // Fetch data after session is confirmed
                 await fetchEntries();
                 await checkConfig();
-            } catch (err) {
-                console.error("Initialization error:", err);
+
+                // Check for redirected content from memo page
+                const params = new URLSearchParams(window.location.search);
+                const redirectedContent = params.get("content");
+                if (redirectedContent) {
+                    setNewContent(redirectedContent);
+                    // Clear the query parameter
+                    window.history.replaceState({}, "", window.location.pathname);
+                    // Trigger analysis
+                    await handleSubmit(redirectedContent);
+                }
+            } catch (error) {
+                console.error("Initialization error:", error);
                 toast.error("セッションの初期化に失敗しました。");
             } finally {
                 setIsLoading(false);
@@ -77,15 +88,16 @@ export default function DiaryPage() {
         }
     };
 
-    const handleSubmit = async () => {
-        if (!newContent.trim()) return;
+    const handleSubmit = async (overrideContent?: string) => {
+        const contentToSubmit = overrideContent || newContent;
+        if (!contentToSubmit.trim()) return;
 
         setIsSubmitting(true);
         try {
             const res = await fetch("/api/diary", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ content: newContent }),
+                body: JSON.stringify({ content: contentToSubmit }),
             });
 
             if (!res.ok) {
@@ -224,7 +236,7 @@ export default function DiaryPage() {
                                 <div className="absolute bottom-3 right-3 flex items-center gap-2">
                                     <Button
                                         size="icon"
-                                        onClick={handleSubmit}
+                                        onClick={() => handleSubmit()}
                                         disabled={isSubmitting || !newContent.trim() || isConfigured === false}
                                         className="bg-primary hover:bg-primary/90 text-primary-foreground h-10 w-10 rounded-full transition-all shadow-lg active:scale-95"
                                     >
