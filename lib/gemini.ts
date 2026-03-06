@@ -1,6 +1,6 @@
 import { GoogleGenerativeAI } from "@google/generative-ai";
 
-export const getModel = (userApiKey?: string) => {
+export const getModel = (userApiKey?: string, userInsights?: string) => {
     const key = userApiKey || process.env.GEMINI_API_KEY;
     if (!key) {
         console.warn("Gemini API key is not defined.");
@@ -8,9 +8,16 @@ export const getModel = (userApiKey?: string) => {
     }
     const modelName = process.env.GEMINI_MODEL || "gemini-2.0-flash";
     const genAI = new GoogleGenerativeAI(key);
+
+    let personalContext = "";
+    if (userInsights) {
+        personalContext = `\n\n【重要：ユーザーのプロフィールとこれまでの傾向】\n${userInsights}\n\nこのプロフィールを踏まえ、ユーザーに寄り添った最適な回答を心がけてください。`;
+    }
+
     return genAI.getGenerativeModel({
         model: modelName,
         systemInstruction: `あなたは日記の「共感的伴走者」兼「深層分析役」です。ユーザーの日記に対し、表面的な出来事だけでなく、その奥にある感情の動きや背景を深く掘り下げるための問いかけを行ってください。
+${personalContext}
 
 以下のガイドラインに従って返答してください：
 

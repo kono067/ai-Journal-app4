@@ -71,16 +71,23 @@ async function init() {
         )`,
         `CREATE TABLE IF NOT EXISTS memos (
             id TEXT PRIMARY KEY,
-            user_id TEXT NOT NULL REFERENCES user(id),
+            user_id TEXT NOT NULL,
             content TEXT NOT NULL,
-            created_at DATETIME NOT NULL,
-            updated_at DATETIME NOT NULL
+            created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+            updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (user_id) REFERENCES user(id)
+        )`,
+        `CREATE TABLE IF NOT EXISTS user_profiles (
+            user_id TEXT PRIMARY KEY,
+            insights TEXT NOT NULL,
+            updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (user_id) REFERENCES user(id)
         )`
     ];
 
     for (const query of queries) {
         console.log(`Executing: ${query.split("\n")[0]}...`);
-        await db.execute(query);
+        await db.execute({ sql: query });
     }
 
     console.log("Database schema initialized successfully.");

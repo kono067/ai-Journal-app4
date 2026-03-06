@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { decrypt } from "@/lib/crypto";
 import { getModel } from "@/lib/gemini";
 import { v4 as uuidv4 } from "uuid";
+import { updateUserProfile } from "@/lib/profiler";
 
 import { headers } from "next/headers";
 
@@ -40,9 +41,18 @@ export async function POST(req: NextRequest) {
     }
 
     try {
-        // 2. Decrypt API key and initialize model
+        // 2. Decrypt API key
         const userApiKey = decrypt(encryptedKey, encryptionSecret);
-        const userModel = getModel(userApiKey);
+
+        // 2b. Fetch user insights from profile
+        const userProfile = await db.execute({
+            sql: "SELECT insights FROM user_profiles WHERE user_id = ?",
+            args: [session.user.id],
+        });
+        const insights = userProfile.rows.length > 0 ? (userProfile.rows[0].insights as string) : undefined;
+
+        // 2c. Initialize model with insights
+        const userModel = getModel(userApiKey, insights);
 
         if (!userModel) {
             return NextResponse.json({ error: "Failed to initialize AI model. Check your API key." }, { status: 500 });
@@ -60,6 +70,9 @@ export async function POST(req: NextRequest) {
             sql: "INSERT INTO diary_entries (id, user_id, content, ai_response, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)",
             args: [id, session.user.id, content, aiResponse, now, now],
         });
+
+        // 5. Trigger profile update (async - don't await for faster response)
+        updateUserProfile(session.user.id, userApiKey).catch(err => console.error("Async Profiler Error:", err));
 
         return NextResponse.json({
             id,
